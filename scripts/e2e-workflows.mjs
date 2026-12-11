@@ -93,7 +93,9 @@ try {
   let page = await newPage();
   await visit(page, ['/', '/books', `/books/${SLUG}`, '/authors', '/libraries', '/bookstores', '/clubs', '/near', '/library/start', '/credits']);
   await page.goto(`${BASE}/books/${SLUG}?lang=en`);
-  check(await page.getByRole('button', { name: 'Borrow' }).or(page.getByRole('link', { name: 'Borrow' })).count() > 0, 'book page has no Borrow action');
+  // The action renders once the book has loaded: wait for it instead of counting right after goto
+  const borrow = page.getByRole('button', { name: 'Borrow' }).or(page.getByRole('link', { name: 'Borrow' })).first();
+  check(await borrow.waitFor({ timeout: 10_000 }).then(() => true, () => false), 'book page has no Borrow action');
 
   step('visitor: register with a mixed-case email (UI)');
   const memberEmail = `E2E.Reader.${stamp}@Example.com`;
